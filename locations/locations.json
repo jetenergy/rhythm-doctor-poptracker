@@ -1447,6 +1447,16 @@
                 "name": "Stage 10 Clear",
                 "item_count": 1,
                 "chest_opened_img": "images/ranks/BossComplete.png"
+              },
+              {
+                "name": "Stage 11 Clear",
+                "item_count": 1,
+                "chest_opened_img": "images/ranks/BossComplete.png"
+              },
+              {
+                "name": "Stage 12 Clear",
+                "item_count": 1,
+                "chest_opened_img": "images/ranks/BossComplete.png"
               }
             ]
           },

@@ -21,6 +21,10 @@ end
 ---@param itemID integer
 ---@param itemName string
 local onItem = function(index, itemID, itemName)
+    if RD_Maps.IgnoreItems[itemID] then
+        return
+    end
+
     print("RD: received item: id:" .. itemID .. "; name:" .. itemName)
 
     local item = Tracker:FindObjectForCode(tostring(itemID))
@@ -34,13 +38,44 @@ end
 local onLocation = function(locationId, locationName)
     print("RD: Location received: " .. locationName)
 
-    local location, rank = locationName:match("^(.*)%-(.-)$")
-    local levelRank = Tracker:FindObjectForCode("@" .. location:trim() .. "/" .. rank:trim())
+    -- Rhythm weightlifter
+    local WeightLifterLocation = RD_Maps.WeightLifterLocationMap[locationId]
+    if WeightLifterLocation ~= nil then
+        local weightLifterRank = Tracker:FindObjectForCode("@5-B1 - Rhythm Weightlifter/Stage " .. tostring(WeightLifterLocation) .. " Clear")
+        ---@cast weightLifterRank LocationSection
+        if weightLifterRank ~= nil then
+            weightLifterRank.AvailableChestCount = 0
+        end
+        return
+    end
+
+
+    local locationStr = tostring(locationId)
+
+    local mapping = RD_Maps.LocationLevelMap[locationStr]
+    if mapping == nil then
+        print("RD: Location did not exist in location map: " .. locationStr)
+        return
+    end
+
+    local levelName = RD_Maps.LevelNames[mapping.level]
+    if levelName == nil then
+        print("RD: Level name could not be found for level: " .. mapping.level)
+        return
+    end
+
+    local rankName = RD_Maps.LevelRanks[mapping.rank]
+    if mapping.isBoss then
+        rankName = RD_Maps.BossRanks[mapping.rank]
+    end
+
+    local levelRank = Tracker:FindObjectForCode("@" .. levelName .. "/" .. rankName)
     ---@cast levelRank LocationSection
     if levelRank ~= nil then
         levelRank.AvailableChestCount = 0
+    else
+        print("RD: Location object was not found in tracker: " .. "@" .. levelName .. "/" .. rankName)
     end
-
 end
 
 ---@param data { [string]: any }
