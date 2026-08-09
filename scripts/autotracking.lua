@@ -17,8 +17,8 @@ function string.trim(str)
 
 end
 
----@param index integer
----@param itemID integer
+---@param index number
+---@param itemID number
 ---@param itemName string
 local onItem = function(index, itemID, itemName)
     if RD_Maps.IgnoreItems[itemID] then
@@ -80,6 +80,8 @@ end
 
 ---@param data { [string]: any }
 local onClear = function(data)
+    -- TODO: set all locations to not-found, set all items to not-obbtained, set all settings to defaults
+
     for key, value in pairs(data) do
         print("RD: slot data: key: " .. key .. "; value: " .. tostring(value))
 

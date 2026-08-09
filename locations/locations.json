@@ -1590,11 +1590,6 @@
                 "chest_opened_img": "images/ranks/BossComplete.png"
               },
               {
-                "name": "Complete+ Without Checkpoints",
-                "item_count": 1,
-                "chest_opened_img": "images/ranks/BossCompletePlus.png"
-              },
-              {
                 "name": "Perfect Clear",
                 "item_count": 1,
                 "chest_opened_img": "images/ranks/BossCompletePerfect.png",
