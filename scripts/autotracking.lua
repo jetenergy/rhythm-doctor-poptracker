@@ -1,5 +1,3 @@
--- TODO: reset all items on AP connect?
-
 ScriptHost:LoadScript("scripts/itemMaps.lua")
 
 local reqKeyItemMap = {
@@ -80,14 +78,14 @@ end
 
 ---@param data { [string]: any }
 local onClear = function(data)
-    -- TODO: set all locations to not-found, set all items to not-obbtained, set all settings to defaults
+    Reset()
 
     for key, value in pairs(data) do
         print("RD: slot data: key: " .. key .. "; value: " .. tostring(value))
 
         if key == "end_goal" then
             local goalSelector = Tracker:FindObjectForCode("end_goal")
-            --@cast goalSelector LocationSection
+            ---@cast goalSelector JsonItem
             if goalSelector ~= nil then
                 -- 0 = Helping Hands, 1 = All B Rank, 2 = All A Rank, 3 = All S Rank
                 goalSelector.CurrentStage = value
@@ -96,7 +94,7 @@ local onClear = function(data)
 
         if reqKeyItemMap[key] ~= nil then
             local reqObject = Tracker:FindObjectForCode(reqKeyItemMap[key])
-            --@cast reqObject LocationSection
+            ---@cast reqObject JsonItem
             if reqObject ~= nil then
                 reqObject.AcquiredCount = value
             end
@@ -104,7 +102,7 @@ local onClear = function(data)
 
         if key == "perfect_rank_locations" then
             local rankLocObj = Tracker:FindObjectForCode("perfect_rank")
-            --@cast rankLocObj LocationSection
+            ---@cast rankLocObj JsonItem
             if rankLocObj ~= nil then
                 rankLocObj.Active = value == 1
             end
@@ -112,7 +110,7 @@ local onClear = function(data)
 
         if key == "boss_unlock_requirement" then
             local bossReqObject = Tracker:FindObjectForCode("boss_requirement")
-            --@cast bossReqObject LocationSection
+            ---@cast bossReqObject JsonItem
             if bossReqObject ~= nil then
                 bossReqObject.CurrentStage = value
             end
@@ -121,28 +119,87 @@ local onClear = function(data)
 
 end
 
+function Reset()
+    print("RD: Resetting state")
+
+    -- Reset regular locations
+    for location, _ in pairs(RD_Maps.LocationLevelMap) do
+        local mapping = RD_Maps.LocationLevelMap[location]
+        if mapping == nil then
+            print("RD: Location did not exist in location map: " .. location)
+            return
+        end
+
+        local levelName = RD_Maps.LevelNames[mapping.level]
+        if levelName == nil then
+            print("RD: Level name could not be found for level: " .. mapping.level)
+            return
+        end
+
+        local rankName = RD_Maps.LevelRanks[mapping.rank]
+        if mapping.isBoss then
+            rankName = RD_Maps.BossRanks[mapping.rank]
+        end
+
+        local levelRank = Tracker:FindObjectForCode("@" .. levelName .. "/" .. rankName)
+        ---@cast levelRank LocationSection
+        if levelRank ~= nil then
+            levelRank.AvailableChestCount = 1
+        else
+            print("RD: Location object was not found in tracker: " .. "@" .. levelName .. "/" .. rankName)
+        end
+    end
+
+    -- Reset weightlifter locations
+    for location, _ in pairs(RD_Maps.WeightLifterLocationMap) do
+        local WeightLifterLocation = RD_Maps.WeightLifterLocationMap[location]
+        if WeightLifterLocation ~= nil then
+            local weightLifterRank = Tracker:FindObjectForCode("@5-B1 - Rhythm Weightlifter/Stage " .. tostring(WeightLifterLocation) .. " Clear")
+            ---@cast weightLifterRank LocationSection
+            if weightLifterRank ~= nil then
+                weightLifterRank.AvailableChestCount = 1
+            end
+        end
+    end
+
+    -- Reset items
+    for itemId, _ in pairs(RD_Maps.LevelNames) do
+        if tonumber(itemId) ~= nil then
+            local item = Tracker:FindObjectForCode(tostring(itemId))
+            ---@cast item JsonItem
+            if item ~= nil then
+                item.Active = false
+            end
+        end
+    end
+
+    print("RD: Reset complete")
+
+end
+
 ---@param chapter string
 function GetChapterLevelInfo(chapter)
     local requirement = Tracker:ProviderCountForCode("act" .. chapter .. "req")
 
     local bossReqObj = Tracker:FindObjectForCode("boss_requirement")
-    --@cast bossReqObject LocationSection
+    ---@cast bossReqObj JsonItem
     local rankBeatRequirement = 0
     if bossReqObj ~= nil then
+        ---@cast bossReqObj.CurrentStage integer
         rankBeatRequirement = bossReqObj.CurrentStage
     end
 
     local levelsUnlocked = 0
     local levelsCompleted = 0
-    for _, levelCode in pairs(RD_Maps.BossLevels[chapter]) do
+    for _, levelCode in pairs(RD_Maps.BossLevels[tonumber(chapter)]) do
         local levelName = RD_Maps.LevelNames[levelCode]
         local rankName = RD_Maps.LevelRanks[rankBeatRequirement]
-        if RD_Maps.HasBossLocations[levelCode] then
+        if RD_Maps.HasBossLocations[levelCode] ~= nil then
             rankName = RD_Maps.BossRanks[rankBeatRequirement]
         end
 
         local levelRankLocation = Tracker:FindObjectForCode("@" .. levelName .. "/" .. rankName)
-        --@cast levelRankLocation LocationSection
+        ---@cast levelRankLocation LocationSection
         if levelRankLocation ~= nil then
             if levelRankLocation.AccessibilityLevel == AccessibilityLevel.Cleared then
                 levelsCompleted = levelsCompleted + 1
